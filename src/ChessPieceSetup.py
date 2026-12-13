@@ -1,5 +1,5 @@
-import tkinter as tk
-from tkinter import ttk, messagebox
+lazy import tkinter as tk
+lazy from tkinter import ttk, messagebox
 import webbrowser
 
 from src.engine import fen_is_invalid, betza_is_invalid

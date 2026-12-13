@@ -7,6 +7,7 @@
 ```json lines
 {"type": "begin"}
 {"type": "mousedown", "arg": [0.5, 0.5]}
+{"type": "mouseup", "arg": [0.5, 0.5]}
 {"type": "keydown", "arg": "ArrowUp"}
 ```
 

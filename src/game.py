@@ -4,7 +4,7 @@ import json
 import time
 import webbrowser  # noinspection
 from threading import Thread
-from tkinter import filedialog
+lazy from tkinter import filedialog
 
 from src import gists as gts
 from src import beach

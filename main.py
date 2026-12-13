@@ -24,7 +24,7 @@ FILES = (
 for file in FILES:
     if not os.path.exists(file):
         logging.critical(f"缺少必要文件：{file}")
-        from tkinter import messagebox
+        lazy from tkinter import messagebox
         messagebox.showerror("错误", f"缺少必要文件：{file}")
         sys.exit(1)
 

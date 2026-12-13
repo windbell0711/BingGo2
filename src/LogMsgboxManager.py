@@ -1,6 +1,6 @@
 import logging
-import tkinter as tk
-from tkinter import messagebox, simpledialog
+lazy import tkinter as tk
+lazy from tkinter import messagebox, simpledialog
 from typing import Callable, Any, Optional
 
 def noop(*args, **kwargs):
