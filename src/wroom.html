@@ -1,0 +1,281 @@
+<!--<!DOCTYPE html>-->
+<!--<html lang="zh">-->
+<!--<head>-->
+<!--  <meta charset="utf-8">-->
+<!--  <title>room</title>-->
+<!--</head>-->
+<!--<body>-->
+<!--<button onclick="abaaba()">abaaba</button>-->
+<!--<img id="img_elem" src="" alt="Image"/>-->
+<!--<script>-->
+<!--  // 页面由 FastAPI 提供时用同源；直接用 file:// 打开则回退到本地 8000 端口-->
+<!--  const HOST = location.host || "127.0.0.1:8000";-->
+<!--  const ws = new WebSocket(`ws://${HOST}/ws`);-->
+<!--  const img_elem = document.getElementById("img_elem");-->
+
+<!--  function begin() {-->
+<!--    ws.send(JSON.stringify({"type": "begin"}))-->
+<!--  }-->
+<!--  ws.onopen = begin;-->
+
+<!--  function abaaba() {-->
+<!--    ws.send(JSON.stringify({"type": "abaaba"}))-->
+<!--  }-->
+
+<!--  function recv(e) {-->
+<!--    img_elem.src = URL.createObjectURL(e.data);-->
+<!--  }-->
+<!--  ws.onmessage = recv;-->
+
+<!--  ws.onclose = () => console.log("连接已关闭");-->
+<!--  ws.onerror = (e) => console.error("WebSocket 错误", e);-->
+<!--</script>-->
+<!--</body>-->
+<!--</html>-->
+
+<!--<!DOCTYPE html>-->
+<!--<html lang="zh">-->
+<!--<head>-->
+<!--<meta charset="utf-8">-->
+<!--<title>远程象棋</title>-->
+<!--<style>-->
+<!--  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }-->
+<!--  body { display: flex; align-items: center; justify-content: center; }-->
+<!--  #screen {-->
+<!--    max-width: 100vw;-->
+<!--    max-height: 100vh;-->
+<!--    width: auto;-->
+<!--    height: auto;-->
+<!--    display: block;-->
+<!--    cursor: crosshair;-->
+<!--    background: #000;-->
+<!--  }-->
+<!--</style>-->
+<!--</head>-->
+<!--<body>-->
+<!--<canvas id="screen" width="800" height="600"></canvas>-->
+
+<!--<script>-->
+<!--const canvas = document.getElementById('screen');-->
+<!--const ctx = canvas.getContext('2d', { alpha: false });-->
+
+<!--let ws = null;-->
+<!--let ready = false;-->
+<!--let drawChain = Promise.resolve();-->
+
+<!--// &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45; 连接 &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--function connect() {-->
+<!--  const proto = location.protocol === 'https:' ? 'wss' : 'ws';-->
+<!--  ws = new WebSocket(`${proto}://${location.host}/ws`);-->
+<!--  ws.binaryType = 'arraybuffer';-->
+
+<!--  ws.onopen = () => {-->
+<!--    ready = true;-->
+<!--    console.log('ws open');-->
+<!--    ws.send(JSON.stringify({ type: 'begin' }));-->
+<!--  };-->
+
+<!--  ws.onclose = () => {-->
+<!--    ready = false;-->
+<!--    console.log('ws closed, retry in 1s');-->
+<!--    setTimeout(connect, 1000);-->
+<!--  };-->
+
+<!--  ws.onerror = (e) => console.error('ws error', e);-->
+
+<!--  ws.onmessage = (ev) => {-->
+<!--    // 协议：backend => frontend 只有 jpeg 二进制帧-->
+<!--    const blob = new Blob([ev.data], { type: 'image/jpeg' });-->
+<!--    // 串行解码绘制，避免多帧乱序-->
+<!--    drawChain = drawChain-->
+<!--      .then(async () => {-->
+<!--        const bmp = await createImageBitmap(blob);-->
+<!--        if (canvas.width !== bmp.width || canvas.height !== bmp.height) {-->
+<!--          canvas.width = bmp.width;-->
+<!--          canvas.height = bmp.height;-->
+<!--        }-->
+<!--        ctx.drawImage(bmp, 0, 0);-->
+<!--        bmp.close();-->
+<!--      })-->
+<!--      .catch((err) => console.error('draw error', err));-->
+<!--  };-->
+<!--}-->
+
+<!--// &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45; 发消息 &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--function send(obj) {-->
+<!--  if (!ready || ws.readyState !== WebSocket.OPEN) return;-->
+<!--  console.log(JSON.stringify(obj))-->
+<!--  ws.send(JSON.stringify(obj));-->
+<!--}-->
+
+<!--// &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45; 坐标归一化 &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--function normPos(e) {-->
+<!--  const rect = canvas.getBoundingClientRect();-->
+<!--  if (rect.width === 0 || rect.height === 0) return null;-->
+<!--  return [-->
+<!--    Math.round(((e.clientX - rect.left) / rect.width) * 10000) / 10000,-->
+<!--    Math.round(((e.clientY - rect.top) / rect.height) * 10000) / 10000,-->
+<!--  ];-->
+<!--}-->
+
+<!--// &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45; 鼠标 &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--canvas.addEventListener('mousedown', (e) => {-->
+<!--  if (e.button !== 0) return;          // 协议里 mousedown 无 button 字段，只发左键-->
+<!--  const pos = normPos(e);-->
+<!--  if (!pos) return;-->
+<!--  send({ type: 'mousedown', arg: pos });-->
+<!--});-->
+
+<!--canvas.addEventListener('contextmenu', (e) => e.preventDefault());-->
+
+<!--// &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45; 键盘 &#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;&#45;-->
+<!--// a-z 全量 + 0-9 + 常用控制键，按需增删-->
+<!--const KEY_WHITELIST = new Set([-->
+<!--  ...'abcdefghijklmnopqrstuvwxyz',-->
+<!--  ...'0123456789',-->
+<!--  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',-->
+<!--  'Enter', 'Escape', 'Backspace', ' ', 'Tab',-->
+<!--]);-->
+
+<!--window.addEventListener('keydown', (e) => {-->
+<!--  if (!KEY_WHITELIST.has(e.key)) return;-->
+<!--  e.preventDefault();      // 方向键 / 空格不滚动页面-->
+<!--  if (e.repeat) return;    // 忽略系统自动重复-->
+<!--  send({ type: 'keydown', arg: e.key });-->
+<!--});-->
+
+<!--connect();-->
+<!--</script>-->
+<!--</body>-->
+<!--</html>-->
+
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>远程象棋</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #screen {
+    max-width: 100vw;
+    max-height: 100vh;
+    width: auto;
+    height: auto;
+    display: block;
+    cursor: crosshair;
+    background: #000;
+  }
+</style>
+</head>
+<body>
+<canvas id="screen" width="800" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById('screen');
+const ctx = canvas.getContext('2d', { alpha: false });
+
+let ws = null;
+let ready = false;
+let drawChain = Promise.resolve();
+let leftDown = false;      // 左键是否在 canvas 内按下
+
+// ---------- 连接 ----------
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/${location.pathname.match("/(\\d+)/*$")[1]}`);
+  ws.binaryType = 'arraybuffer';
+
+  ws.onopen = () => {
+    ready = true;
+    ws.send(JSON.stringify({ type: 'begin' }));
+  };
+  ws.onclose = () => {
+    ready = false;
+    leftDown = false;
+    setTimeout(connect, 1000);
+  };
+  ws.onerror = (e) => console.error('ws error', e);
+
+  ws.onmessage = (ev) => {
+    const blob = new Blob([ev.data], { type: 'image/jpeg' });
+    drawChain = drawChain
+      .then(async () => {
+        const bmp = await createImageBitmap(blob);
+        if (canvas.width !== bmp.width || canvas.height !== bmp.height) {
+          canvas.width = bmp.width;
+          canvas.height = bmp.height;
+        }
+        ctx.drawImage(bmp, 0, 0);
+        bmp.close();
+      })
+      .catch((err) => console.error('draw error', err));
+  };
+}
+
+// ---------- 发消息 ----------
+function send(obj) {
+  if (!ready || ws.readyState !== WebSocket.OPEN) return;
+  ws.send(JSON.stringify(obj));
+}
+
+// ---------- 坐标归一化（clamp 到 0~1） ----------
+function normPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return null;
+  const x = (e.clientX - rect.left) / rect.width;
+  const y = (e.clientY - rect.top) / rect.height;
+  const clamp = (v) => Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000;
+  return [clamp(x), clamp(y)];
+}
+
+// ---------- 鼠标按下 ----------
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  const pos = normPos(e);
+  if (!pos) return;
+  leftDown = true;
+  send({ type: 'mousedown', arg: pos });
+});
+
+// ---------- 鼠标松开：挂在 window 上，防止拖出 canvas 丢失 ----------
+window.addEventListener('mouseup', (e) => {
+  if (e.button !== 0) return;
+  if (!leftDown) return;       // 没有在 canvas 内按下过，忽略
+  leftDown = false;
+
+  const pos = normPos(e);
+  if (!pos) return;            // canvas 尺寸异常（如隐藏）时跳过
+  send({ type: 'mouseup', arg: pos });
+});
+
+// 窗口失焦时补一个“松开”，避免切标签页后 leftDown 卡住
+window.addEventListener('blur', () => {
+  if (!leftDown) return;
+  leftDown = false;
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  send({ type: 'mouseup', arg: [0.5, 0.5] });   // 用中心点兜底
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// ---------- 键盘 ----------
+const KEY_WHITELIST = new Set([
+  ...'abcdefghijklmnopqrstuvwxyz',
+  ...'0123456789',
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+  'Enter', 'Escape', 'Backspace', ' ', 'Tab',
+]);
+
+window.addEventListener('keydown', (e) => {
+  if (!KEY_WHITELIST.has(e.key)) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  send({ type: 'keydown', arg: e.key });
+});
+
+connect();
+</script>
+</body>
+</html>

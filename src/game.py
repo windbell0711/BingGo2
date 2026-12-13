@@ -40,8 +40,8 @@ main_menu = Menu([
         '评分条关闭': 'self.show_ai_bar = False',
         '评分条打开': 'self.show_ai_bar = True'
     }),
-    PressBtn("创建房间", "self.create_room(self.eng_stg.export_to_json())"),
-    PressBtn("加入房间", "self.join_room()"),
+    # PressBtn("创建房间", "self.create_room(self.eng_stg.export_to_json())"),
+    # PressBtn("加入房间", "self.join_room()"),
     PressBtn("帮助", "webbrowser.open('https://gitee.com/windbell0711/BingGo2/blob/main/README.md')",
              rect=(0.85,0.8,0.1,0.05), shade_time_max=0),
     PressBtn("赞赏", "webbrowser.open('https://gitee.com/windbell0711/BingGo2/raw/main/readme/support.jpg')",

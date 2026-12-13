@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>WS 最简测试</title>
+</head>
+<body>
+<button onclick="sss()">send</button>
+<script>
+  // 页面由 FastAPI 提供时用同源；直接用 file:// 打开则回退到本地 8000 端口
+  const HOST = location.host || "127.0.0.1:8000";
+  const ws = new WebSocket(`ws://${HOST}/ws`);
+
+  // 连上后随便发一条，后端会回 {"received": "..."}
+  function sss() {
+    ws.send("hello from client")
+  }
+  ws.onopen = sss;
+
+  // 收到消息直接 alert
+  ws.onmessage = (e) => alert(e.data);
+
+  ws.onclose = () => console.log("连接已关闭");
+  ws.onerror = (e) => console.error("WebSocket 错误", e);
+</script>
+</body>
+</html>

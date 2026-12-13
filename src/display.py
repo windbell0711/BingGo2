@@ -3,6 +3,7 @@ import pygame
 import sys, os, webbrowser, time
 
 from src import game as gm
+from src import adapter as adp
 from src import variable as var
 from src import consts
 from src.LogMsgboxManager import MsgLog
@@ -53,7 +54,7 @@ def raise_size_of_rect(rect,side_length):
     return rect[0]*side_length,rect[1]*side_length,rect[2]*side_length,rect[3]*side_length
 
 
-def play():
+def play(adapter: adp.Adapter):
     pygame.init()
 
     if os.path.exists(path:='binggo.log'):
@@ -198,7 +199,7 @@ def play():
         number = None
         mouse_x, mouse_y = None, None
         clicked = False
-        for event in pygame.event.get():
+        for event in adapter.get_input():  # windbell
             if event.type == pygame.QUIT:
                 running = False
             elif event.type == pygame.VIDEORESIZE:
@@ -216,7 +217,7 @@ def play():
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
-                    mouse_x, mouse_y = pygame.mouse.get_pos()
+                    mouse_x, mouse_y = event.pos
                     number = poses2beach_p(mouse_x*size_adjust_rate, mouse_y*size_adjust_rate, square_x, square_y, square_size)
                     clicked = True
 
@@ -407,7 +408,8 @@ def play():
                     bg.fill((0, 0, 0, 100 * shade_count / 10))
                     screen.blit(bg, (0, 0))
 
-        pygame.display.flip()
+        # windbell
+        adapter.output_img(screen)
 
         clock.tick(var.flip_ticks)
 

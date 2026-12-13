@@ -239,6 +239,9 @@ class Messager(Gist):
         self.idt = idt
 
     def 开大床房(self, rule_stg: str) -> Optional[bool]:
+
+        raise NotImplementedError("Deprecated")
+
         room = msglog.askstring("请输入新房间名:")
         if not room:  return None
         if not self.create_session(
@@ -254,6 +257,9 @@ class Messager(Gist):
 
     def 进去了哦(self) -> Optional[str]:
         """返回对方的规则json或None"""
+
+        raise NotImplementedError("Deprecated")
+
         room = msglog.askstring("请输入对方创建的房间名:")
         if not room:
             msglog.error('房间名未输入，无法启动联机。')
@@ -270,6 +276,9 @@ class Messager(Gist):
         return msg
 
     def send(self, msg: str) -> bool:
+
+        raise NotImplementedError("Deprecated")
+
         return self.write_file(
             file_name="main.json",
             content=json.dumps([
@@ -280,6 +289,9 @@ class Messager(Gist):
         )
 
     def get(self) -> Optional[str]:
+
+        raise NotImplementedError("Deprecated")
+
         t, s, msg = json.loads(self.read_file("main.json"))
         if s == self.idt or s == 'waiting':  return None
         return msg

@@ -41,9 +41,9 @@ if os.path.exists("debug_admin.txt"):
 
 # 运行游戏
 try:
-    from src import display, consts
+    from src import display, adapter, consts
     logging.info("Game begins: " + consts.VERSION)
-    display.play()
+    display.play(adapter.LocalAdapter())
 except ModuleNotFoundError as e:
     import traceback
     logging.critical(traceback.format_exc())
