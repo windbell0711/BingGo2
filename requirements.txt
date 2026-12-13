@@ -2,3 +2,5 @@ pygame-ce
 requests
 # pyinstaller
 pillow
+fastapi
+pydantic
