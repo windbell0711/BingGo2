@@ -7,7 +7,7 @@ from src import variable
 def noop(*args, **kwargs):
     pass
 
-if variable.RMT_MODE:
+if not variable.RMT_MODE:
     class MsgLog:
         def __init__(self, logger: logging.Logger, master: tk.Tk):
             self.logger = logger
